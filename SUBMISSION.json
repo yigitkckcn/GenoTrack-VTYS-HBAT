@@ -1,0 +1,48 @@
+{
+  "project_name": "GenoTrack - Genomik Dizi Analizi ve Biyoinformatik Veri Yönetim Platformu",
+  "live_url": "https://genotrack-demo.onrender.com",
+  "health_endpoint": "https://genotrack-demo.onrender.com/health",
+  "repo_url": "https://github.com/ekip-adi/GenoTrack-VTYS-HBAT",
+  "ci_run_url": "https://github.com/ekip-adi/GenoTrack-VTYS-HBAT/actions/runs/000000000",
+  "demo_video_url": "https://youtu.be/ornek-liste-disi-video",
+  "demo_timestamps": {
+    "live_product_walkthrough": "00:15",
+    "core_logic_and_error_case": "01:40",
+    "ci_cd_and_ai_workflow": "03:10"
+  },
+  "tech_stack": [
+    "Python 3.12",
+    "FastAPI",
+    "React 18",
+    "TypeScript",
+    "Vite",
+    "Tailwind CSS",
+    "PostgreSQL 16",
+    "Docker",
+    "GitHub Actions"
+  ],
+  "ai_tools_used": [
+    "Google Antigravity",
+    "Gemini / Claude Kodlama Ajanları"
+  ],
+  "team_members": [
+    {
+      "name": "Ad Soyad 1",
+      "student_id": "202XXXX",
+      "github_username": "user1",
+      "role": "Backend & Veritabanı Mimarisi"
+    },
+    {
+      "name": "Ad Soyad 2",
+      "student_id": "202XXXX",
+      "github_username": "user2",
+      "role": "Ön Yüz & Erişilebilirlik"
+    },
+    {
+      "name": "Ad Soyad 3",
+      "student_id": "202XXXX",
+      "github_username": "user3",
+      "role": "DevOps, Docker & Test"
+    }
+  ]
+}
