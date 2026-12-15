@@ -1,7 +1,7 @@
 # Test ve Kalite Güvencesi Raporu — GenoTrack
 
 ## Test Stratejisi
-Faz 1 kapsamında testler iki katmanda kurgulanmıştır:
+Faz 1 ve Faz 2 kapsamında testler üç katmanda kurgulanmıştır:
 
 1. **Veritabanı ve SQL Nesne Doğrulaması (`tests/test_db_objects.py` + `psql`):**
    - `src/db/01..07.sql` betiklerinin art arda iki kez hatasız çalışması (idempotency).
@@ -9,9 +9,12 @@ Faz 1 kapsamında testler iki katmanda kurgulanmıştır:
    - `fn_is_valid_dna`, `fn_calculate_gc_content` (`N` hariç payda, tümü `N` -> `0.00`, geçersiz baz -> `22023`) ve `fn_mask_sensitive_text` (Türkçe Unicode `Çağrı Öztürk`, tek karakter, e-posta, `NULL`) uç durum testleri.
    - `sp_register_sample_with_sequence` ve `sp_finalize_qc_review` atomik iş akışları ile `23505` (mükerrer `accession_code`), `22023` (geçersiz DNA / geçersiz QC durumu) ve `P0002` (olmayan sekans) hata kodları.
    - `SET LOCAL ROLE` ile doğrudan veritabanı RBAC testleri (`genotrack_researcher` için `donors` ve `users` üzerinde `42501 InsufficientPrivilege`, `vw_masked_donors` üzerinde başarılı maskeli okuma; `genotrack_lab_tech` için `users.password_hash` erişim engeli).
-2. **FastAPI Sağlık, Kimlik Doğrulama ve Hata Zarfı Testleri (`tests/test_health_and_auth.py`):**
+2. **FastAPI Kimlik Doğrulama, İş Mantığı ve RBAC Entegrasyon Testleri (`tests/test_health_and_auth.py`, `tests/test_donors_rbac.py`, `tests/test_samples_sequences.py`, `tests/test_variants_reports.py`):**
    - `GET /health` → `200 OK` ve `{"status": "ok", "database": "connected"}`.
-   - 3 rol (`admin`, `lab_tech`, `researcher`) için başarılı `POST /api/auth/login`, hatalı parola/kullanıcı için `401` standart hata zarfı, `GET /api/auth/me` token doğrulaması.
+   - 3 rol (`admin`, `lab_tech`, `researcher`) için `POST /api/auth/login` ve `GET /api/auth/me` (`401` standart hata zarfı dahil).
+   - `/api/labs` ve `/api/donors`: `researcher` rolünün `?masked=false` parametresinde bile her zaman `vw_masked_donors` görmesi, yazma/silme isteklerinde `403`, bağlı örneği olan donör silinmesinde `409`.
+   - `/api/samples/register-with-sequence` ve `/api/sequences/{id}/qc`: geçerli FASTA ile atomik kayıt + GC% hesaplama (`201`), geçersiz DNA (`422 INVALID_DNA_SEQUENCE`), mükerrer `accession_code` (`409 CONFLICT`), QC tamamlama ile açık `analysis_jobs` kapatma (`200`), motif araması.
+   - `/api/variants`, `/api/analysis-jobs` ve `/api/reports/*`: indeksli gen/kromozom/pozisyon/motif arama, `position <= 0` / aynı alel (`422`), mükerrer lokus (`409`), `MOTIF_SCAN` iş üretimi ve 3 view rapor ucu.
 3. **Statik Analiz ve Linter (`ruff`):**
    - `E`, `F`, `I`, `UP`, `B` kurallarıyla kaynak kod ve test kalitesi kontrolü.
 
@@ -29,13 +32,22 @@ pytest -v
 # İdempotent SQL ve EXPLAIN ANALYZE doğrulaması
 for f in src/db/0*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; done
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f src/db/performance_queries.sql
+
+# Ön yüz tip kontrolü ve Vite production build
+cd src/frontend && npm ci && npm run typecheck && npm run build
 ```
 
 ## Test Sonuçları
-Son Faz 1 doğrulama koşusu yerel PostgreSQL 16 (`127.0.0.1:5439`) üzerinde gerçekleştirilmiştir:
+Son Faz 3 doğrulama koşusu yerel PostgreSQL 16 (`127.0.0.1:5439`) ve Node/Vite ortamında gerçekleştirilmiştir:
 
 - **`ruff check src/ tests/`:** `All checks passed!` (0 hata, 0 uyarı).
-- **`pytest -v`:** **12/12 PASSED** (`test_db_objects.py`: 6 test, `test_health_and_auth.py`: 6 parametrik/birim test).
+- **`pytest -v`:** **18/18 PASSED** (`test_db_objects.py`: 6, `test_health_and_auth.py`: 7 [SPA fallback + `/api/*` 404 koruması dahil], `test_donors_rbac.py`: 2, `test_samples_sequences.py`: 1, `test_variants_reports.py`: 2).
+- **Ön Yüz (`npm run typecheck && npm run build`):** `tsc --noEmit` 0 hata; Vite 1597 modülü derledi (`dist/index.html`, CSS, JS).
+- **Canlı Tarayıcı Uçtan Uca QA (`http://127.0.0.1:8000`):**
+  - `/login` yönlendirmesi ve Locus Gate SVG marka işareti doğrulandı (0 konsol hatası).
+  - `researcher` oturumu: `/health` (`Sistem çevrimiçi · VT bağlı`), 4 KPI kartı, `vw_lab_activity_dashboard` çubukları, `vw_failed_qc_samples`, `vw_variant_risk_report` ve `/donors` üzerinde `Salt okunur · VT maskeli` maskeli satırlar (`A**** Y****`, `Ç**** Ö****`) doğrulandı; yazma butonları gizli kaldı.
+  - `lab_tech` oturumu: `/donors` açık görünümü, `/samples` üzerinde geçersiz DNA (`ATGX`) için canlı uyarı + `422 INVALID_DNA_SEQUENCE` banner'ı (girdi korundu), geçerli FASTA (`>qa_run\nGGCCAATT`) ile `201` atomik SP kaydı (`%50.00` GC), `sp_finalize_qc_review` ile `PASSED` geçişi, `/variants` `BRCA1` filtresi, `/labs` ve `/jobs` ekranları doğrulandı.
+  - `375x812` mobil görünümde `#mobile-nav` çekmecesi ve yatay kaydırmalı tablolar doğrulandı; QA sonrası başlık/buton taşma ve `LoginPage` başlık güncellemeleri yapılıp `npm run build`, `ruff` ve `pytest` yeniden geçirildi.
 - **SQL İdempotency (`01..07.sql` × 2 tur):** İki tur da `ON_ERROR_STOP=1` ile hatasız tamamlandı.
 - **`performance_queries.sql` (`EXPLAIN ANALYZE`, `BEGIN ... ROLLBACK`):**
   - Q1 (`idx_variants_gene_chr_pos`): `2.450 ms` → `0.222 ms` (`580` → `70` shared buffers).
@@ -44,6 +56,6 @@ Son Faz 1 doğrulama koşusu yerel PostgreSQL 16 (`127.0.0.1:5439`) üzerinde ge
   - `ROLLBACK` sonrası `samples` = `3`, `variants` = `3` (sıfır kalıntı).
 
 ## Bilinen Kısıtlar
-- **Faz Kapsamı:** Şu ana kadar yalnızca Faz 1 (`/health` ve `/api/auth/*`) API uç noktaları uygulanmıştır; Faz 2 CRUD/SP/rapor uç noktaları, Faz 3 React ön yüzü ve Faz 4 `Dockerfile`/`docker-compose.yml` henüz yazılmamıştır.
+- **Faz Kapsamı:** Faz 1 (DB + Auth), Faz 2 (REST API + RBAC) ve Faz 3 (React + Vite + FastAPI SPA sunumu) tamamlanmıştır; Faz 4 (`Dockerfile`, `docker-compose.yml` ve canlı bulut dağıtımı) sıradaki fazdadır.
 - **Yerel Docker Daemon:** Geliştirme makinesinde Docker soketi aktif olmadığı için yerel testler Homebrew PostgreSQL 16 üzerinden yürütülmüştür; CI ortamında ise `.github/workflows/ci.yml` içinde `postgres:16-alpine` servis konteyneri tanımlıdır.
 - **DNA Trigram Seçiciliği:** `pg_trgm` GIN indeksi (`idx_sequences_raw_trgm`) 4 harfli DNA alfabesinde uzun dizilerde trigram doygunluğuna ulaşmaktadır; büyük genom aramalarında k-mer/ön-filtreleme gerekir (MVP kapsamı hafif sekanslarla sınırlıdır).

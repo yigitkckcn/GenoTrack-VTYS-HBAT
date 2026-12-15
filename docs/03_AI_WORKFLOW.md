@@ -6,7 +6,7 @@
   - `database-reviewer`: 7 tablolu 3NF PostgreSQL şeması, 5 görünüm, 3 UDF, 2 saklı yordam ve Neon uyumlu `GRANT`/`REVOKE` tasarımını hazırladı.
   - `architect`: `psycopg` v3 + `SET LOCAL ROLE` akışı, REST API sözleşmesi, hata zarfı ve GitHub Actions CI yapısını tasarladı.
   - `a11y-architect`: Klinik/laboratuvar tasarım tokenları ve WCAG 2.2 AA uyumlu ön yüz spesifikasyonunu hazırladı.
-- **Beceri Dosyaları (`.agents/skills/`):** `planning-and-task-breakdown`, `api-and-interface-design`, `frontend-ui-engineering` ve `architecture-decision-records` rehberleri tasarım kararlarında uygulandı.
+- **Beceri Dosyaları ve Dış Tasarım Yetenekleri:** `.agents/skills/` (`planning-and-task-breakdown`, `api-and-interface-design`, `frontend-ui-engineering`, `architecture-decision-records`) ile Faz 3 ön yüzünde `heydamir/unslop` (CC BY 4.0) 9 adımlı arayüz tasarım rehberi ve `kaankiziltug/logo-design-skill` geometrik SVG marka tasarım disiplini kullanıldı.
 
 ## Başarılı Prompt Örnekleri
 
@@ -37,3 +37,7 @@
 ### Vaka 3: FastAPI `Depends(...)` Varsayılanlarının Ruff `B008` Kuralına Takılması
 - **Ne Oldu:** YZ tarafından ilk üretilen `auth.py`, `db.py` ve `routers/auth.py` dosyalarında FastAPI bağımlılıkları `param = Depends(...)` şeklinde yazıldığı için `ruff check` çalıştırıldığında 5 adet `B008` uyarısı oluştu.
 - **Müdahale:** Ruff kuralını susturmak yerine Python 3.12 standart `Annotated[Tip, Depends(...)]` kalıbına geçilerek tüm lint kontrolleri sıfır istisna ile geçirildi.
+
+### Vaka 4: Pydantic v2 `ValueError` Serileştirme Hatası ve CI Paralel İş Ayarlaması
+- **Ne Oldu:** Faz 2'de DNA ve lokus doğrulayıcıları `ValueError` fırlattığında FastAPI'nin `RequestValidationError` içindeki `ctx['error']` nesnesi `JSONResponse` tarafından serileştirilemeyerek `500 TypeError` üretti; ayrıca Faz 3'te eklenen SPA fallback testinin `frontend-build` paralel CI işinden bağımsız geçebilmesi gerekiyordu.
+- **Müdahale:** `errors.py` içinde `jsonable_encoder(errors, custom_encoder={Exception: str})` uygulanarak `422 INVALID_DNA_SEQUENCE` zarfı düzeltildi; `test_spa_fallback_and_api_404_guard` testi `tmp_path` ile izole edilerek `backend-lint-and-test` CI işinin `dist/` olmadan da geçmesi sağlandı.

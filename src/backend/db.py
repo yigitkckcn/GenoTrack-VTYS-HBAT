@@ -3,7 +3,7 @@
 import re
 from collections.abc import Generator
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import bcrypt
 import psycopg
@@ -13,6 +13,7 @@ from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 from src.backend.auth import CurrentUser, get_current_user
 from src.backend.errors import AppError
+from src.backend.schemas import PaginationMeta, build_pagination
 
 DB_DIR = Path(__file__).resolve().parent.parent / "db"
 SQL_SCRIPT_PATTERN = re.compile(r"^\d{2}_.*\.sql$")
@@ -98,3 +99,23 @@ def get_role_db(
         if enforcement == "strict":
             conn.execute(sql.SQL("SET LOCAL ROLE {}").format(sql.Identifier(pg_role)))
         yield conn
+
+
+def fetch_paginated(
+    conn: psycopg.Connection,
+    from_where_sql: str,
+    select_columns: str,
+    order_by: str,
+    params: list[Any],
+    page: int,
+    page_size: int,
+) -> tuple[list[dict[str, Any]], PaginationMeta]:
+    """Execute count + paginated query using static SQL structure and bound params."""
+    count_row = conn.execute(f"SELECT COUNT(*) AS total {from_where_sql}", params).fetchone()
+    total_items = int(count_row["total"]) if count_row else 0
+    offset = (page - 1) * page_size
+    rows = conn.execute(
+        f"SELECT {select_columns} {from_where_sql} ORDER BY {order_by} LIMIT %s OFFSET %s",
+        [*params, page_size, offset],
+    ).fetchall()
+    return rows, build_pagination(page, page_size, total_items)

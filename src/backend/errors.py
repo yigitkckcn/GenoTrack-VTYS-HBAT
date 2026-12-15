@@ -5,6 +5,7 @@ from typing import Any
 
 import psycopg
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
@@ -71,11 +72,19 @@ def register_exception_handlers(app: FastAPI) -> None:
         _request: Request, exc: RequestValidationError
     ) -> JSONResponse:
         errors = exc.errors()
-        is_dna_error = any("raw_sequence" in err.get("loc", ()) for err in errors)
+        dna_fields = {"raw_sequence", "motif", "ref_allele", "alt_allele"}
+        is_dna_error = any(
+            bool(dna_fields.intersection(str(part) for part in err.get("loc", ())))
+            for err in errors
+        )
         code = "INVALID_DNA_SEQUENCE" if is_dna_error else "VALIDATION_ERROR"
         return JSONResponse(
             status_code=422,
-            content=error_payload(code, "Request validation failed.", errors),
+            content=error_payload(
+                code,
+                "Request validation failed.",
+                jsonable_encoder(errors, custom_encoder={Exception: str}),
+            ),
         )
 
     @app.exception_handler(psycopg.Error)
