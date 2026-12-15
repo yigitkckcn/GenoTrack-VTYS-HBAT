@@ -1,0 +1,106 @@
+"""FastAPI application factory, lifespan management, error logging, and /health endpoint."""
+
+import logging
+import time
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+import psycopg
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, Response
+from src.backend.config import Settings
+from src.backend.db import create_pool, sync_demo_user_passwords
+from src.backend.errors import register_exception_handlers
+from src.backend.routers import auth as auth_router
+from src.backend.schemas import HealthResponse
+
+logger = logging.getLogger("genotrack.http")
+
+
+def configure_logging() -> None:
+    if not logging.getLogger().handlers:
+        logging.basicConfig(
+            level=logging.INFO,
+            format="%(asctime)s %(levelname)s %(name)s %(message)s",
+        )
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    configure_logging()
+    resolved_settings = settings or Settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        pool = create_pool(resolved_settings.database_url)
+        pool.open(wait=True)
+        app.state.pool = pool
+        if resolved_settings.seed_demo_password:
+            with pool.connection() as conn:
+                with conn.transaction():
+                    has_users = conn.execute("SELECT to_regclass('public.users') AS tbl").fetchone()
+                if has_users and has_users["tbl"] is not None:
+                    sync_demo_user_passwords(conn, resolved_settings.seed_demo_password)
+        try:
+            yield
+        finally:
+            pool.close()
+
+    app = FastAPI(
+        title="GenoTrack API",
+        version="0.1.0",
+        lifespan=lifespan,
+    )
+    app.state.settings = resolved_settings
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=resolved_settings.cors_origin_list,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    @app.middleware("http")
+    async def log_error_responses(request: Request, call_next) -> Response:  # type: ignore[no-untyped-def]
+        started = time.perf_counter()
+        response = await call_next(request)
+        if response.status_code >= 400:
+            duration_ms = (time.perf_counter() - started) * 1000.0
+            logger.warning(
+                "http_error method=%s path=%s status=%s duration_ms=%.1f",
+                request.method,
+                request.url.path,
+                response.status_code,
+                duration_ms,
+            )
+        return response
+
+    register_exception_handlers(app)
+
+    @app.get("/health", response_model=HealthResponse, tags=["health"])
+    def health_check(request: Request) -> JSONResponse:
+        pool = getattr(request.app.state, "pool", None)
+        if pool is None:
+            return JSONResponse(
+                status_code=503,
+                content={"status": "error", "database": "disconnected"},
+            )
+        try:
+            with pool.connection() as conn:
+                conn.execute("SELECT 1").fetchone()
+            return JSONResponse(
+                status_code=200,
+                content={"status": "ok", "database": "connected"},
+            )
+        except psycopg.Error:
+            return JSONResponse(
+                status_code=503,
+                content={"status": "error", "database": "disconnected"},
+            )
+
+    app.include_router(auth_router.router)
+    return app
+
+
+app = create_app()
