@@ -32,13 +32,17 @@ pytest -v
 # İdempotent SQL ve EXPLAIN ANALYZE doğrulaması
 for f in src/db/0*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; done
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f src/db/performance_queries.sql
+
+# Ön yüz tip kontrolü ve Vite production build
+cd src/frontend && npm ci && npm run typecheck && npm run build
 ```
 
 ## Test Sonuçları
-Son Faz 2 doğrulama koşusu yerel PostgreSQL 16 (`127.0.0.1:5439`) üzerinde gerçekleştirilmiştir:
+Son Faz 3 doğrulama koşusu yerel PostgreSQL 16 (`127.0.0.1:5439`) ve Node/Vite ortamında gerçekleştirilmiştir:
 
 - **`ruff check src/ tests/`:** `All checks passed!` (0 hata, 0 uyarı).
-- **`pytest -v`:** **17/17 PASSED** (`test_db_objects.py`: 6, `test_health_and_auth.py`: 6, `test_donors_rbac.py`: 2, `test_samples_sequences.py`: 1, `test_variants_reports.py`: 2).
+- **`pytest -v`:** **18/18 PASSED** (`test_db_objects.py`: 6, `test_health_and_auth.py`: 7 [SPA fallback + `/api/*` 404 koruması dahil], `test_donors_rbac.py`: 2, `test_samples_sequences.py`: 1, `test_variants_reports.py`: 2).
+- **Ön Yüz (`npm run typecheck && npm run build`):** `tsc --noEmit` 0 hata; Vite 1597 modülü 1.03s içinde derledi (`dist/index.html` 0.80 kB, CSS 16.86 kB, JS 254.26 kB).
 - **SQL İdempotency (`01..07.sql` × 2 tur):** İki tur da `ON_ERROR_STOP=1` ile hatasız tamamlandı.
 - **`performance_queries.sql` (`EXPLAIN ANALYZE`, `BEGIN ... ROLLBACK`):**
   - Q1 (`idx_variants_gene_chr_pos`): `2.450 ms` → `0.222 ms` (`580` → `70` shared buffers).
@@ -47,6 +51,6 @@ Son Faz 2 doğrulama koşusu yerel PostgreSQL 16 (`127.0.0.1:5439`) üzerinde ge
   - `ROLLBACK` sonrası `samples` = `3`, `variants` = `3` (sıfır kalıntı).
 
 ## Bilinen Kısıtlar
-- **Faz Kapsamı:** Faz 1 (DB + Auth) ve Faz 2 (tüm REST API ve RBAC uç noktaları) tamamlanmıştır; Faz 3 React ön yüzü ve Faz 4 `Dockerfile`/`docker-compose.yml` henüz yazılmamıştır.
+- **Faz Kapsamı:** Faz 1 (DB + Auth), Faz 2 (REST API + RBAC) ve Faz 3 (React + Vite + FastAPI SPA sunumu) tamamlanmıştır; Faz 4 (`Dockerfile`, `docker-compose.yml` ve canlı bulut dağıtımı) sıradaki fazdadır.
 - **Yerel Docker Daemon:** Geliştirme makinesinde Docker soketi aktif olmadığı için yerel testler Homebrew PostgreSQL 16 üzerinden yürütülmüştür; CI ortamında ise `.github/workflows/ci.yml` içinde `postgres:16-alpine` servis konteyneri tanımlıdır.
 - **DNA Trigram Seçiciliği:** `pg_trgm` GIN indeksi (`idx_sequences_raw_trgm`) 4 harfli DNA alfabesinde uzun dizilerde trigram doygunluğuna ulaşmaktadır; büyük genom aramalarında k-mer/ön-filtreleme gerekir (MVP kapsamı hafif sekanslarla sınırlıdır).

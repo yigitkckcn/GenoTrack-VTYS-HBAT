@@ -4,14 +4,16 @@ import logging
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import psycopg
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
 from src.backend.config import Settings
 from src.backend.db import create_pool, sync_demo_user_passwords
-from src.backend.errors import register_exception_handlers
+from src.backend.errors import AppError, register_exception_handlers
 from src.backend.routers import (
     auth as auth_router,
 )
@@ -126,6 +128,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(sequences_router.router)
     app.include_router(variants_router.router)
     app.include_router(reports_router.router)
+
+    static_root = Path(resolved_settings.static_dir).resolve()
+    index_file = static_root / "index.html"
+    if static_root.is_dir() and index_file.is_file():
+        assets_dir = static_root / "assets"
+        if assets_dir.is_dir():
+            app.mount("/assets", StaticFiles(directory=assets_dir), name="static-assets")
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        def spa_fallback(full_path: str) -> FileResponse:
+            if full_path == "api" or full_path.startswith("api/") or full_path == "health":
+                raise AppError(404, "NOT_FOUND", "Endpoint not found.")
+            candidate = (static_root / full_path).resolve()
+            if full_path and candidate.is_relative_to(static_root) and candidate.is_file():
+                return FileResponse(candidate)
+            return FileResponse(index_file)
+
     return app
 
 

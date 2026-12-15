@@ -1,7 +1,11 @@
 """Phase 1 tests for /health and /api/auth/* endpoints."""
 
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
+from src.backend.config import Settings
+from src.backend.main import create_app
 from tests.conftest import DEMO_TEST_PASSWORD
 
 
@@ -76,3 +80,27 @@ def test_auth_me_with_and_without_token(
         resp = client.get("/api/auth/me", headers=headers)
         assert resp.status_code == 200
         assert resp.json()["role"] == role
+
+
+def test_spa_fallback_and_api_404_guard(tmp_path: Path, test_settings: Settings) -> None:
+    (tmp_path / "index.html").write_text("<!doctype html><html><body>GenoTrack</body></html>")
+    (tmp_path / "favicon.svg").write_text("<svg></svg>")
+    spa_settings = test_settings.model_copy(update={"static_dir": str(tmp_path)})
+    spa_app = create_app(spa_settings)
+
+    with TestClient(spa_app) as spa_client:
+        root_resp = spa_client.get("/")
+        assert root_resp.status_code == 200
+        assert "GenoTrack" in root_resp.text
+
+        route_resp = spa_client.get("/samples")
+        assert route_resp.status_code == 200
+        assert "GenoTrack" in route_resp.text
+
+        asset_resp = spa_client.get("/favicon.svg")
+        assert asset_resp.status_code == 200
+        assert "<svg>" in asset_resp.text
+
+        api_404 = spa_client.get("/api/does-not-exist")
+        assert api_404.status_code == 404
+        assert api_404.json()["error"]["code"] == "NOT_FOUND"
