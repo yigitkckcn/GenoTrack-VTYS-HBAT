@@ -37,19 +37,33 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
 
   useEffect(() => {
     let cancelled = false;
-    api
-      .health()
-      .then((res) => {
-        if (!cancelled) setHealth(res);
-      })
-      .catch(() => {
-        if (!cancelled) setHealth({ status: "error", database: "disconnected" });
-      });
+    let timer: number | undefined;
+
+    const checkHealth = () => {
+      api
+        .health()
+        .then((res) => {
+          if (!cancelled) {
+            setHealth(res);
+            timer = window.setTimeout(checkHealth, 30_000);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setHealth({ status: "error", database: "disconnected" });
+            timer = window.setTimeout(checkHealth, 3_000);
+          }
+        });
+    };
+
+    checkHealth();
     return () => {
       cancelled = true;
+      if (timer !== undefined) window.clearTimeout(timer);
     };
   }, []);
 
+  const isChecking = health === null;
   const isHealthy = health?.status === "ok" && health?.database === "connected";
 
   const renderNavLinks = (onNavigate?: () => void) => (
@@ -148,18 +162,26 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
               <div
                 role="status"
                 className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded border px-2.5 py-1 text-xs font-medium ${
-                  isHealthy
-                    ? "border-[var(--status-pass-border)] bg-[var(--status-pass-bg)] text-[var(--status-pass-fg)]"
-                    : "border-[var(--status-fail-border)] bg-[var(--status-fail-bg)] text-[var(--status-fail-fg)]"
+                  isChecking
+                    ? "border-[var(--hairline)] bg-canvas text-ink-secondary"
+                    : isHealthy
+                      ? "border-[var(--status-pass-border)] bg-[var(--status-pass-bg)] text-[var(--status-pass-fg)]"
+                      : "border-[var(--status-fail-border)] bg-[var(--status-fail-bg)] text-[var(--status-fail-fg)]"
                 }`}
               >
                 <span
                   aria-hidden="true"
                   className={`h-2 w-2 shrink-0 rounded-full ${
-                    isHealthy ? "bg-[var(--status-pass-fg)]" : "bg-[var(--status-fail-fg)]"
+                    isChecking
+                      ? "bg-ink-muted"
+                      : isHealthy
+                        ? "bg-[var(--status-pass-fg)]"
+                        : "bg-[var(--status-fail-fg)]"
                   }`}
                 />
-                {isHealthy ? (
+                {isChecking ? (
+                  <span>VT kontrol ediliyor</span>
+                ) : isHealthy ? (
                   <span>
                     <span className="hidden sm:inline">Sistem çevrimiçi · </span>VT bağlı
                   </span>
