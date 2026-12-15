@@ -38,6 +38,8 @@ def create_pool(database_url: str) -> ConnectionPool:
         conninfo=database_url,
         min_size=1,
         max_size=10,
+        max_idle=180,
+        check=ConnectionPool.check_connection,
         open=False,
         kwargs={"row_factory": dict_row},
     )
