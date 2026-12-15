@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from src.backend.config import Settings
-from src.backend.db import create_pool, sync_demo_user_passwords
+from src.backend.db import apply_sql_files, create_pool, sync_demo_user_passwords
 from src.backend.errors import AppError, register_exception_handlers
 from src.backend.routers import (
     auth as auth_router,
@@ -57,6 +57,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         pool = create_pool(resolved_settings.database_url)
         pool.open(wait=True)
         app.state.pool = pool
+        if resolved_settings.auto_init_db:
+            with pool.connection() as conn:
+                apply_sql_files(conn)
         if resolved_settings.seed_demo_password:
             with pool.connection() as conn:
                 with conn.transaction():

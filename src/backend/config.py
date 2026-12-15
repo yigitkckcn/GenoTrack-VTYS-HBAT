@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     db_role_enforcement: Literal["strict", "app_only"] = Field(default="strict")
     static_dir: str = Field(default="src/frontend/dist")
     cors_origins: str = Field(default="http://localhost:5173")
+    auto_init_db: bool = Field(default=False)
     seed_demo_password: str | None = Field(default=None)
 
     @property

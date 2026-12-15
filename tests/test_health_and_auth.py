@@ -104,3 +104,13 @@ def test_spa_fallback_and_api_404_guard(tmp_path: Path, test_settings: Settings)
         api_404 = spa_client.get("/api/does-not-exist")
         assert api_404.status_code == 404
         assert api_404.json()["error"]["code"] == "NOT_FOUND"
+
+
+def test_auto_init_db_lifespan(test_settings: Settings) -> None:
+    auto_settings = test_settings.model_copy(update={"auto_init_db": True})
+    auto_app = create_app(auto_settings)
+
+    with TestClient(auto_app) as auto_client:
+        resp = auto_client.get("/health")
+        assert resp.status_code == 200
+        assert resp.json() == {"status": "ok", "database": "connected"}
