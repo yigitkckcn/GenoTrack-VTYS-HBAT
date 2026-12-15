@@ -12,7 +12,27 @@ from fastapi.responses import JSONResponse, Response
 from src.backend.config import Settings
 from src.backend.db import create_pool, sync_demo_user_passwords
 from src.backend.errors import register_exception_handlers
-from src.backend.routers import auth as auth_router
+from src.backend.routers import (
+    auth as auth_router,
+)
+from src.backend.routers import (
+    donors as donors_router,
+)
+from src.backend.routers import (
+    labs as labs_router,
+)
+from src.backend.routers import (
+    reports as reports_router,
+)
+from src.backend.routers import (
+    samples as samples_router,
+)
+from src.backend.routers import (
+    sequences as sequences_router,
+)
+from src.backend.routers import (
+    variants as variants_router,
+)
 from src.backend.schemas import HealthResponse
 
 logger = logging.getLogger("genotrack.http")
@@ -100,6 +120,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
 
     app.include_router(auth_router.router)
+    app.include_router(labs_router.router)
+    app.include_router(donors_router.router)
+    app.include_router(samples_router.router)
+    app.include_router(sequences_router.router)
+    app.include_router(variants_router.router)
+    app.include_router(reports_router.router)
     return app
 
 

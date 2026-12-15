@@ -147,12 +147,12 @@ erDiagram
 | `/health` | `GET` | Herkese Açık | Faz 1 (Aktif) | `SELECT 1` ile DB doğrulaması (`200` / `503`) |
 | `/api/auth/login` | `POST` | Herkese Açık | Faz 1 (Aktif) | `users` + `bcrypt` doğrulaması, `HS256` JWT üretimi |
 | `/api/auth/me` | `GET` | Tüm Roller | Faz 1 (Aktif) | Geçerli kullanıcı profili |
-| `/api/labs` | `GET`, `POST`, `PATCH` | `GET`: Tümü · Yazma: `admin` | Faz 2 (Planlı) | Laboratuvar yönetimi |
-| `/api/donors` | `GET`, `POST`, `PATCH`, `DELETE` | `researcher` → `vw_masked_donors` | Faz 2 (Planlı) | Maskeli vs tam donör erişimi |
-| `/api/samples/register-with-sequence` | `POST` | `admin`, `lab_tech` | Faz 2 (Planlı) | `CALL sp_register_sample_with_sequence(...)` (`409` / `422`) |
-| `/api/sequences/{id}/qc` | `PATCH` | `admin`, `lab_tech` | Faz 2 (Planlı) | `CALL sp_finalize_qc_review(...)` |
-| `/api/variants` | `GET`, `POST`, `DELETE` | `GET`: Tümü · Yazma: `admin`, `lab_tech` | Faz 2 (Planlı) | İndeksli gen/kromozom/pozisyon arama ve CRUD |
-| `/api/analysis-jobs`, `/api/reports/*` | `GET`, `POST` | `GET`: Tümü · İş: `admin`, `lab_tech` | Faz 2 (Planlı) | İş geçmişi ve 3 dashboard view uç noktası |
+| `/api/labs` | `GET`, `POST`, `PATCH` | `GET`: Tümü · Yazma: `admin` | Faz 2 (Aktif) | Laboratuvar yönetimi |
+| `/api/donors` | `GET`, `POST`, `PATCH`, `DELETE` | `researcher` → `vw_masked_donors` · `DELETE`: `admin` | Faz 2 (Aktif) | Maskeli vs tam donör erişimi |
+| `/api/samples`, `/api/samples/register-with-sequence` | `GET`, `POST`, `DELETE` | `GET`: Tümü · Yazma: `admin`, `lab_tech` · `DELETE`: `admin` | Faz 2 (Aktif) | Örnek listeleme ve `CALL sp_register_sample_with_sequence(...)` (`409` / `422`) |
+| `/api/sequences`, `/api/sequences/{id}/qc` | `GET`, `POST`, `PATCH` | `GET`: Tümü · Yazma/QC: `admin`, `lab_tech` | Faz 2 (Aktif) | Motif araması ve `CALL sp_finalize_qc_review(...)` |
+| `/api/variants` | `GET`, `POST`, `PATCH`, `DELETE` | `GET`: Tümü · Yazma: `admin`, `lab_tech` · `DELETE`: `admin` | Faz 2 (Aktif) | İndeksli gen/kromozom/pozisyon arama ve CRUD |
+| `/api/analysis-jobs`, `/api/reports/*` | `GET`, `POST` | `GET`: Tümü · İş: `admin`, `lab_tech` | Faz 2 (Aktif) | İş geçmişi ve 3 dashboard view uç noktası |
 
 ---
 
