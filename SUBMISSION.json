@@ -2,8 +2,8 @@
   "project_name": "GenoTrack - Genomik Dizi Analizi ve Biyoinformatik Veri Yönetim Platformu",
   "live_url": "https://genotrack-demo.onrender.com",
   "health_endpoint": "https://genotrack-demo.onrender.com/health",
-  "repo_url": "https://github.com/ekip-adi/GenoTrack-VTYS-HBAT",
-  "ci_run_url": "https://github.com/ekip-adi/GenoTrack-VTYS-HBAT/actions/runs/000000000",
+  "repo_url": "https://github.com/yigitkckcn/GenoTrack-VTYS-HBAT",
+  "ci_run_url": "https://github.com/yigitkckcn/GenoTrack-VTYS-HBAT/actions/runs/49634436863",
   "demo_video_url": "https://youtu.be/ornek-liste-disi-video",
   "demo_timestamps": {
     "live_product_walkthrough": "00:15",
@@ -29,7 +29,7 @@
     {
       "name": "Ad Soyad 1",
       "student_id": "202XXXX",
-      "github_username": "user1",
+      "github_username": "yigitkckcn",
       "role": "Backend & Veritabanı Mimarisi"
     },
     {

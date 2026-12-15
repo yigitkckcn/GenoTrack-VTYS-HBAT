@@ -35,14 +35,18 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f src/db/performance_queries.sql
 
 # Ön yüz tip kontrolü ve Vite production build
 cd src/frontend && npm ci && npm run typecheck && npm run build
+
+# Docker Compose şema doğrulaması
+docker compose config -q
 ```
 
 ## Test Sonuçları
-Son Faz 3 doğrulama koşusu yerel PostgreSQL 16 (`127.0.0.1:5439`) ve Node/Vite ortamında gerçekleştirilmiştir:
+Son Faz 4 doğrulama koşusu yerel PostgreSQL 16 (`127.0.0.1:5439`), Node/Vite ve Docker Compose üzerinde gerçekleştirilmiştir:
 
 - **`ruff check src/ tests/`:** `All checks passed!` (0 hata, 0 uyarı).
-- **`pytest -v`:** **18/18 PASSED** (`test_db_objects.py`: 6, `test_health_and_auth.py`: 7 [SPA fallback + `/api/*` 404 koruması dahil], `test_donors_rbac.py`: 2, `test_samples_sequences.py`: 1, `test_variants_reports.py`: 2).
-- **Ön Yüz (`npm run typecheck && npm run build`):** `tsc --noEmit` 0 hata; Vite 1597 modülü derledi (`dist/index.html`, CSS, JS).
+- **`pytest -v`:** **19/19 PASSED** (`test_db_objects.py`: 6, `test_health_and_auth.py`: 8 [SPA fallback + `/api/*` 404 + `AUTO_INIT_DB` lifespan testi dahil], `test_donors_rbac.py`: 2, `test_samples_sequences.py`: 1, `test_variants_reports.py`: 2).
+- **Ön Yüz (`npm run typecheck && npm run build`):** `tsc --noEmit` 0 hata; Vite üretim derlemesi başarılı.
+- **Docker Compose & CI:** `docker compose config -q` hatasız geçti; `.github/workflows/ci.yml` içinde `backend-lint-and-test`, `frontend-build` ve `docker-build` işleri tanımlıdır.
 - **Canlı Tarayıcı Uçtan Uca QA (`http://127.0.0.1:8000`):**
   - `/login` yönlendirmesi ve Locus Gate SVG marka işareti doğrulandı (0 konsol hatası).
   - `researcher` oturumu: `/health` (`Sistem çevrimiçi · VT bağlı`), 4 KPI kartı, `vw_lab_activity_dashboard` çubukları, `vw_failed_qc_samples`, `vw_variant_risk_report` ve `/donors` üzerinde `Salt okunur · VT maskeli` maskeli satırlar (`A**** Y****`, `Ç**** Ö****`) doğrulandı; yazma butonları gizli kaldı.
@@ -56,6 +60,5 @@ Son Faz 3 doğrulama koşusu yerel PostgreSQL 16 (`127.0.0.1:5439`) ve Node/Vite
   - `ROLLBACK` sonrası `samples` = `3`, `variants` = `3` (sıfır kalıntı).
 
 ## Bilinen Kısıtlar
-- **Faz Kapsamı:** Faz 1 (DB + Auth), Faz 2 (REST API + RBAC) ve Faz 3 (React + Vite + FastAPI SPA sunumu) tamamlanmıştır; Faz 4 (`Dockerfile`, `docker-compose.yml` ve canlı bulut dağıtımı) sıradaki fazdadır.
-- **Yerel Docker Daemon:** Geliştirme makinesinde Docker soketi aktif olmadığı için yerel testler Homebrew PostgreSQL 16 üzerinden yürütülmüştür; CI ortamında ise `.github/workflows/ci.yml` içinde `postgres:16-alpine` servis konteyneri tanımlıdır.
+- **Yerel Docker Daemon:** Geliştirme makinesinde Docker soketi aktif olmadığı için yerel testler Homebrew PostgreSQL 16 üzerinden ve `docker compose config -q` söz dizimi doğrulamasıyla yürütülmüştür; tam `docker build` doğrulaması GitHub Actions `docker-build` işinde çalışır.
 - **DNA Trigram Seçiciliği:** `pg_trgm` GIN indeksi (`idx_sequences_raw_trgm`) 4 harfli DNA alfabesinde uzun dizilerde trigram doygunluğuna ulaşmaktadır; büyük genom aramalarında k-mer/ön-filtreleme gerekir (MVP kapsamı hafif sekanslarla sınırlıdır).

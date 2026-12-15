@@ -15,6 +15,7 @@ graph LR
 ```
 
 ### Katman Sorumlulukları
+- **Katmanlı Tek Konteyner (`Dockerfile` & `docker-compose.yml`, Faz 4 — Aktif):** `node:20-alpine` aşamasında Vite üretim paketi derlenir, `python:3.12-slim` aşamasında kök yetkisiz `appuser` ile FastAPI tarafından sunulur. `AUTO_INIT_DB=true` seçildiğinde ilk açılışta `01..07.sql` idempotent uygulanır.
 - **Sunum Katmanı (`src/frontend/`, Faz 3 — Aktif):** `heydamir/unslop` tasarım kuralları ve `kaankiziltug/logo-design-skill` geometrik marka işareti ("Locus Gate") ile geliştirilen, WCAG 2.2 AA uyumlu React 18 + TypeScript + Tailwind CSS SPA. `dist/` çıktısı FastAPI tarafından statik sunulur (`/api/*` ve `/health` korumalı SPA fallback). İstemci tarafında canlı FASTA/GC% bileşim önizlemesi sunar; ancak son doğrulamayı her zaman sunucu/veritabanı sınırına bırakır.
 - **Uygulama Katmanı (`src/backend/`):** Pydantic v2 ile sınır doğrulaması (`extra="forbid"`), standart hata zarfı (`{"error": {"code", "message", "details"}}`), `4xx/5xx` HTTP hata loglaması ve PostgreSQL `SQLSTATE` → HTTP durum kodu (`22023/23514` → `422`, `23505/23503` → `409`, `42501` → `403`, `P0002` → `404`) eşlemesi.
 - **Veri Katmanı (`src/db/`):** İdempotent SQL betikleri (`01_schema.sql`..`07_seed.sql`) ile tanımlanan 3NF tablolar, indeksler, fonksiyonlar, görünümler, saklı yordamlar ve en az ayrıcalık (`least privilege`) prensipli roller.

@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-genotrack}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-genotrack}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./src/db/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./src/db/02_indexes.sql:/docker-entrypoint-initdb.d/02_indexes.sql:ro
+      - ./src/db/03_functions.sql:/docker-entrypoint-initdb.d/03_functions.sql:ro
+      - ./src/db/04_views.sql:/docker-entrypoint-initdb.d/04_views.sql:ro
+      - ./src/db/05_procedures.sql:/docker-entrypoint-initdb.d/05_procedures.sql:ro
+      - ./src/db/06_roles.sql:/docker-entrypoint-initdb.d/06_roles.sql:ro
+      - ./src/db/07_seed.sql:/docker-entrypoint-initdb.d/07_seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-genotrack} -d ${POSTGRES_DB:-genotrack}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-genotrack}:${POSTGRES_PASSWORD:-change_me}@db:5432/${POSTGRES_DB:-genotrack}}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change_me_min_32_chars_secret_key}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-480}
+      DB_ROLE_ENFORCEMENT: ${DB_ROLE_ENFORCEMENT:-strict}
+      STATIC_DIR: /app/static_dist
+      AUTO_INIT_DB: ${AUTO_INIT_DB:-true}
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
+
+volumes:
+  pgdata:

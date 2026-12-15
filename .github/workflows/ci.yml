@@ -70,3 +70,12 @@ jobs:
 
       - name: Typecheck and build Vite bundle
         run: npm run build
+
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build multi-stage Docker image
+        run: docker build -t genotrack:ci .
