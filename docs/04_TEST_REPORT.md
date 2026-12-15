@@ -42,7 +42,12 @@ Son Faz 3 doğrulama koşusu yerel PostgreSQL 16 (`127.0.0.1:5439`) ve Node/Vite
 
 - **`ruff check src/ tests/`:** `All checks passed!` (0 hata, 0 uyarı).
 - **`pytest -v`:** **18/18 PASSED** (`test_db_objects.py`: 6, `test_health_and_auth.py`: 7 [SPA fallback + `/api/*` 404 koruması dahil], `test_donors_rbac.py`: 2, `test_samples_sequences.py`: 1, `test_variants_reports.py`: 2).
-- **Ön Yüz (`npm run typecheck && npm run build`):** `tsc --noEmit` 0 hata; Vite 1597 modülü 1.03s içinde derledi (`dist/index.html` 0.80 kB, CSS 16.86 kB, JS 254.26 kB).
+- **Ön Yüz (`npm run typecheck && npm run build`):** `tsc --noEmit` 0 hata; Vite 1597 modülü derledi (`dist/index.html`, CSS, JS).
+- **Canlı Tarayıcı Uçtan Uca QA (`http://127.0.0.1:8000`):**
+  - `/login` yönlendirmesi ve Locus Gate SVG marka işareti doğrulandı (0 konsol hatası).
+  - `researcher` oturumu: `/health` (`Sistem çevrimiçi · VT bağlı`), 4 KPI kartı, `vw_lab_activity_dashboard` çubukları, `vw_failed_qc_samples`, `vw_variant_risk_report` ve `/donors` üzerinde `Salt okunur · VT maskeli` maskeli satırlar (`A**** Y****`, `Ç**** Ö****`) doğrulandı; yazma butonları gizli kaldı.
+  - `lab_tech` oturumu: `/donors` açık görünümü, `/samples` üzerinde geçersiz DNA (`ATGX`) için canlı uyarı + `422 INVALID_DNA_SEQUENCE` banner'ı (girdi korundu), geçerli FASTA (`>qa_run\nGGCCAATT`) ile `201` atomik SP kaydı (`%50.00` GC), `sp_finalize_qc_review` ile `PASSED` geçişi, `/variants` `BRCA1` filtresi, `/labs` ve `/jobs` ekranları doğrulandı.
+  - `375x812` mobil görünümde `#mobile-nav` çekmecesi ve yatay kaydırmalı tablolar doğrulandı; QA sonrası başlık/buton taşma ve `LoginPage` başlık güncellemeleri yapılıp `npm run build`, `ruff` ve `pytest` yeniden geçirildi.
 - **SQL İdempotency (`01..07.sql` × 2 tur):** İki tur da `ON_ERROR_STOP=1` ile hatasız tamamlandı.
 - **`performance_queries.sql` (`EXPLAIN ANALYZE`, `BEGIN ... ROLLBACK`):**
   - Q1 (`idx_variants_gene_chr_pos`): `2.450 ms` → `0.222 ms` (`580` → `70` shared buffers).

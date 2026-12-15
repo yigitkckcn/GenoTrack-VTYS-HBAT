@@ -144,10 +144,10 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
               <span className="text-sm font-medium text-ink-secondary lg:hidden">GenoTrack</span>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               <div
                 role="status"
-                className={`inline-flex items-center gap-2 rounded border px-2.5 py-1 text-xs font-medium ${
+                className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded border px-2.5 py-1 text-xs font-medium ${
                   isHealthy
                     ? "border-[var(--status-pass-border)] bg-[var(--status-pass-bg)] text-[var(--status-pass-fg)]"
                     : "border-[var(--status-fail-border)] bg-[var(--status-fail-bg)] text-[var(--status-fail-fg)]"
@@ -155,15 +155,21 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
               >
                 <span
                   aria-hidden="true"
-                  className={`h-2 w-2 rounded-full ${
+                  className={`h-2 w-2 shrink-0 rounded-full ${
                     isHealthy ? "bg-[var(--status-pass-fg)]" : "bg-[var(--status-fail-fg)]"
                   }`}
                 />
-                <span>{isHealthy ? "Sistem çevrimiçi · VT bağlı" : "VT bağlantısı yok"}</span>
+                {isHealthy ? (
+                  <span>
+                    <span className="hidden sm:inline">Sistem çevrimiçi · </span>VT bağlı
+                  </span>
+                ) : (
+                  <span>VT bağlantısı yok</span>
+                )}
               </div>
 
               {user ? (
-                <span className="hidden rounded border border-[var(--hairline)] bg-canvas px-2.5 py-1 text-xs font-medium text-ink-secondary sm:inline-block">
+                <span className="hidden whitespace-nowrap rounded border border-[var(--hairline)] bg-canvas px-2.5 py-1 text-xs font-medium text-ink-secondary sm:inline-block">
                   {formatRoleLabel(user.role)}
                 </span>
               ) : null}
@@ -171,7 +177,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
               <button
                 type="button"
                 onClick={logout}
-                className="btn-secondary min-h-[32px] px-2.5 text-xs"
+                className="btn-secondary min-h-[32px] shrink-0 whitespace-nowrap px-2.5 text-xs"
               >
                 <LogOut size={14} strokeWidth={1.5} aria-hidden="true" />
                 <span>Çıkış yap</span>

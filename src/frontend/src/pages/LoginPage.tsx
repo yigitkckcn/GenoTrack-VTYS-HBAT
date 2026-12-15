@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Navigate } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
@@ -29,6 +29,10 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<{ code?: string; message: string } | null>(null);
+
+  useEffect(() => {
+    document.title = "Oturum aç — GenoTrack";
+  }, []);
 
   if (user) {
     return <Navigate to="/" replace />;
