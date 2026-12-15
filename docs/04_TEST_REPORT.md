@@ -46,7 +46,7 @@ Son Faz 4 doğrulama koşusu yerel PostgreSQL 16 (`127.0.0.1:5439`), Node/Vite v
 - **`ruff check src/ tests/`:** `All checks passed!` (0 hata, 0 uyarı).
 - **`pytest -v`:** **19/19 PASSED** (`test_db_objects.py`: 6, `test_health_and_auth.py`: 8 [SPA fallback + `/api/*` 404 + `AUTO_INIT_DB` lifespan testi dahil], `test_donors_rbac.py`: 2, `test_samples_sequences.py`: 1, `test_variants_reports.py`: 2).
 - **Ön Yüz (`npm run typecheck && npm run build`):** `tsc --noEmit` 0 hata; Vite üretim derlemesi başarılı.
-- **Docker Compose & CI:** `docker compose config -q` hatasız geçti; `.github/workflows/ci.yml` içinde `backend-lint-and-test`, `frontend-build` ve `docker-build` işleri tanımlıdır.
+- **Docker Compose & CI:** `docker compose config -q` yerel ortamda hatasız geçti; `.github/workflows/ci.yml` içinde `backend-lint-and-test`, `frontend-build` ve `docker-build` (canlı `docker compose up -d --build` ile `/health`, `/` SPA ve `/api/auth/login` duman testleri dahil) işleri yeşil geçmektedir.
 - **Canlı Tarayıcı Uçtan Uca QA (`http://127.0.0.1:8000`):**
   - `/login` yönlendirmesi ve Locus Gate SVG marka işareti doğrulandı (0 konsol hatası).
   - `researcher` oturumu: `/health` (`Sistem çevrimiçi · VT bağlı`), 4 KPI kartı, `vw_lab_activity_dashboard` çubukları, `vw_failed_qc_samples`, `vw_variant_risk_report` ve `/donors` üzerinde `Salt okunur · VT maskeli` maskeli satırlar (`A**** Y****`, `Ç**** Ö****`) doğrulandı; yazma butonları gizli kaldı.
@@ -60,5 +60,5 @@ Son Faz 4 doğrulama koşusu yerel PostgreSQL 16 (`127.0.0.1:5439`), Node/Vite v
   - `ROLLBACK` sonrası `samples` = `3`, `variants` = `3` (sıfır kalıntı).
 
 ## Bilinen Kısıtlar
-- **Yerel Docker Daemon:** Geliştirme makinesinde Docker soketi aktif olmadığı için yerel testler Homebrew PostgreSQL 16 üzerinden ve `docker compose config -q` söz dizimi doğrulamasıyla yürütülmüştür; tam `docker build` doğrulaması GitHub Actions `docker-build` işinde çalışır.
+- **Yerel Docker Daemon:** Geliştirme makinesinde Docker soketi aktif olmadığı için canlı konteyner çalıştırması yerel yerine GitHub Actions `ubuntu-latest` üzerinde (`docker-build` işi içinde `docker compose up -d --build` ile `/health`, `/` SPA ve `/api/auth/login` doğrulaması) yapılmaktadır.
 - **DNA Trigram Seçiciliği:** `pg_trgm` GIN indeksi (`idx_sequences_raw_trgm`) 4 harfli DNA alfabesinde uzun dizilerde trigram doygunluğuna ulaşmaktadır; büyük genom aramalarında k-mer/ön-filtreleme gerekir (MVP kapsamı hafif sekanslarla sınırlıdır).

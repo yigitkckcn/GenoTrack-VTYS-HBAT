@@ -5,7 +5,7 @@
 
 ## Canlı Erişim ve Proje Bağlantıları
 - **GitHub Deposu:** https://github.com/yigitkckcn/GenoTrack-VTYS-HBAT
-- **Son Yeşil CI Koşusu:** https://github.com/yigitkckcn/GenoTrack-VTYS-HBAT/actions/runs/49634436863
+- **Son Yeşil CI Koşusu:** https://github.com/yigitkckcn/GenoTrack-VTYS-HBAT/actions/runs/49635435865
 - **Canlı Uygulama (Render):** https://genotrack-demo.onrender.com *(deploy sonrası güncelleyin)*
 - **Health Check:** https://genotrack-demo.onrender.com/health *(deploy sonrası güncelleyin)*
 - **Trello / Proje Panosu:** https://trello.com/b/ornek-genotrack-panosu *(pano linki ile güncelleyin)*
