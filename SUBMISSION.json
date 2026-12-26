@@ -1,14 +1,15 @@
 {
   "project_name": "GenoTrack - Genomik Dizi Analizi ve Biyoinformatik Veri Yönetim Platformu",
-  "live_url": "https://genotrack-demo.onrender.com",
-  "health_endpoint": "https://genotrack-demo.onrender.com/health",
+  "live_url": "https://genotrack-vtys-hbat.onrender.com",
+  "health_endpoint": "https://genotrack-vtys-hbat.onrender.com/health",
   "repo_url": "https://github.com/yigitkckcn/GenoTrack-VTYS-HBAT",
-  "ci_run_url": "https://github.com/yigitkckcn/GenoTrack-VTYS-HBAT/actions/runs/49635435865",
-  "demo_video_url": "https://youtu.be/ornek-liste-disi-video",
+  "trello_url": "https://trello.com/b/uD0Xj7LR/genotrack-vtys-proje-panosu",
+  "ci_run_url": "https://github.com/yigitkckcn/GenoTrack-VTYS-HBAT/actions/runs/51988333916",
+  "demo_video_url": "https://youtu.be/8W02YWZ3G3U",
   "demo_timestamps": {
-    "live_product_walkthrough": "00:15",
-    "core_logic_and_error_case": "01:40",
-    "ci_cd_and_ai_workflow": "03:10"
+    "live_product_walkthrough": "00:13",
+    "core_logic_and_error_case": "00:48",
+    "ci_cd_and_ai_workflow": "02:03"
   },
   "tech_stack": [
     "Python 3.12",
@@ -27,22 +28,16 @@
   ],
   "team_members": [
     {
-      "name": "Ad Soyad 1",
-      "student_id": "202XXXX",
+      "name": "Yiğit Küçükçöne",
+      "student_id": "242802068",
       "github_username": "yigitkckcn",
-      "role": "Backend & Veritabanı Mimarisi"
+      "role": "Veritabanı Mimarisi, Backend & Ön Yüz"
     },
     {
-      "name": "Ad Soyad 2",
-      "student_id": "202XXXX",
-      "github_username": "user2",
-      "role": "Ön Yüz & Erişilebilirlik"
-    },
-    {
-      "name": "Ad Soyad 3",
-      "student_id": "202XXXX",
-      "github_username": "user3",
-      "role": "DevOps, Docker & Test"
+      "name": "Umut Can Demir",
+      "student_id": "242802036",
+      "github_username": "UmutD385",
+      "role": "Backend, DevOps, Test & Proje Yönetimi"
     }
   ]
 }

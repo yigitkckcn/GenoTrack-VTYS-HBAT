@@ -64,11 +64,17 @@ Güvenlik kuralları gereği ([AGENTS.md](AGENTS.md)) SQL veya kaynak koda şifr
 
 ## Canlı Erişim ve Proje Bağlantıları
 - **GitHub Deposu:** https://github.com/yigitkckcn/GenoTrack-VTYS-HBAT
-- **Son Yeşil CI Koşusu:** https://github.com/yigitkckcn/GenoTrack-VTYS-HBAT/actions/runs/49635821334
-- **Canlı Uygulama (Render):** https://genotrack-demo.onrender.com *(deploy sonrası güncelleyin)*
-- **Health Check:** https://genotrack-demo.onrender.com/health *(deploy sonrası güncelleyin)*
-- **Trello / Proje Panosu:** https://trello.com/b/ornek-genotrack-panosu *(pano linki ile güncelleyin)*
-- **Demo Videosu (YouTube Unlisted):** https://youtu.be/ornek-liste-disi-video *(video linki ile güncelleyin)*
+- **Son Yeşil CI Koşusu:** https://github.com/yigitkckcn/GenoTrack-VTYS-HBAT/actions/runs/51988333916
+- **Canlı Uygulama (Render):** https://genotrack-vtys-hbat.onrender.com
+- **Health Check:** https://genotrack-vtys-hbat.onrender.com/health
+- **Trello / Proje Panosu:** https://trello.com/b/uD0Xj7LR/genotrack-vtys-proje-panosu
+- **Demo Videosu (YouTube Unlisted):** https://youtu.be/8W02YWZ3G3U
+
+### Ekip Üyeleri
+| Ad Soyad | Öğrenci No | GitHub | Rol |
+|---|---|---|---|
+| **Yiğit Küçükçöne** | `242802068` | [@yigitkckcn](https://github.com/yigitkckcn) | Veritabanı Mimarisi, Backend & Ön Yüz |
+| **Umut Can Demir** | `242802036` | [@UmutD385](https://github.com/UmutD385) | Backend, DevOps, Test & Proje Yönetimi |
 
 ---
 
